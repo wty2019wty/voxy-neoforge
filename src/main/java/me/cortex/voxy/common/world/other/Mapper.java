@@ -370,6 +370,8 @@ public class Mapper {
             try {
                 var serialized = new CompoundTag();
                 serialized.putInt("id", this.id);
+                // Store the data version of the mapping so it can be upgraded on load (see deserialize)
+                serialized.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
                 serialized.put("block_state", BlockState.CODEC.encodeStart(NbtOps.INSTANCE, this.state).result().get());
                 var out = new ByteArrayOutputStream();
                 NbtIo.writeCompressed(serialized, out);
@@ -391,9 +393,22 @@ public class Mapper {
                 var state = BlockState.CODEC.parse(NbtOps.INSTANCE, bsc);
                 if (state.isError()) {
                     Logger.info("Could not decode blockstate, attempting fixes, error: "+ state.error().get().message());
-                    // MC 1.21.1: WorldVersion.dataVersion() → getDataVersion(), version() → getVersion()
-                    bsc = (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_STATE, new Dynamic<>(NbtOps.INSTANCE,bsc),0, SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
-                    state = BlockState.CODEC.parse(NbtOps.INSTANCE, bsc);
+                    // Mappings saved before the data version was stored have no "DataVersion" tag; those were
+                    // written by the running version, so only run the datafixer when an older version is known.
+                    int currentVersion = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+                    int dataVersion = compound.contains("DataVersion") ? compound.getInt("DataVersion") : currentVersion;
+                    if (dataVersion != currentVersion) {
+                        try {
+                            // MC 1.21.1: WorldVersion.dataVersion() → getDataVersion(), version() → getVersion()
+                            bsc = (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_STATE, new Dynamic<>(NbtOps.INSTANCE,bsc),dataVersion, currentVersion).getValue();
+                            state = BlockState.CODEC.parse(NbtOps.INSTANCE, bsc);
+                        } catch (Exception e) {
+                            // A failed update (e.g. the "block_state" type is unknown at the stored version) must
+                            // never crash the game; fall through to the air fallback below.
+                            Logger.error("Could not update blockstate from data version " + dataVersion + " to " + currentVersion + ", setting to air. id:" + id, e);
+                            return new StateEntry(id, Blocks.AIR.defaultBlockState());
+                        }
+                    }
                     if (state.isError()) {
                         Logger.error("Could not decode blockstate setting to air. id:" + id + " error: " + state.error().get().message());
                         return new StateEntry(id, Blocks.AIR.defaultBlockState());
