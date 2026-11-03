@@ -52,6 +52,11 @@ public class TimingStatistics {
             return this.rolling;
         }
 
+        /** 最近一帧累计的原始耗时（纳秒），仅用于帧诊断，不做平滑。 */
+        public long lastNanos() {
+            return this.runtime;
+        }
+
         public String pVal() {
             return String.format("%6.3f", this.rolling);
         }

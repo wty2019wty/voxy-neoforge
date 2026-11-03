@@ -29,6 +29,7 @@ import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
 import me.cortex.voxy.client.core.rendering.util.PrintfDebugUtil;
 import me.cortex.voxy.client.core.rendering.util.UploadStream;
+import me.cortex.voxy.client.core.util.FrameDiagnostics;
 import me.cortex.voxy.client.core.util.GPUTiming;
 import me.cortex.voxy.client.core.util.IrisUtil;
 import me.cortex.voxy.common.Logger;
@@ -238,6 +239,10 @@ public class VoxyRenderSystem {
             return;
         }
 
+        // 帧诊断（默认关闭，需 -Dvoxy.frameDiagnostics=true）
+        long frameStart = System.nanoTime();
+        FrameDiagnostics.onFrameStart(frameStart);
+
         // MC 1.21.1 NeoForge: Fog is handled by VoxyClientEvents.onRenderFog()
         // which listens to ViewportEvent.RenderFog and pushes fog to infinity
         // BEFORE terrain renders. This ensures no fog wall at vanilla render distance.
@@ -337,6 +342,23 @@ public class VoxyRenderSystem {
         }
 
         TimingStatistics.all.stop();
+
+        // 帧诊断：记录本帧 voxy 自身耗时与各分段耗时（默认关闭）
+        if (FrameDiagnostics.ENABLED) {
+            long frameEnd = System.nanoTime();
+            FrameDiagnostics.onFrameEnd(
+                    frameEnd, frameEnd - frameStart,
+                    TimingStatistics.dynamic.lastNanos(),
+                    TimingStatistics.main.lastNanos(),
+                    TimingStatistics.postDynamic.lastNanos(),
+                    TimingStatistics.H.lastNanos(),
+                    TimingStatistics.A.lastNanos(),
+                    TimingStatistics.B.lastNanos() + TimingStatistics.C.lastNanos(),
+                    this.renderGen.getTaskCount(),
+                    this.modelService.getProcessingCount(),
+                    this.nodeManager.getUsedGeometryCapacity(),
+                    this.nodeManager.getGeometryCapacity());
+        }
 
         //TimingStatistics.I.start();
         //glFlush();
