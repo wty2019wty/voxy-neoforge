@@ -214,13 +214,19 @@ public abstract class VoxyInstance {
     }
 
     public void shutdown() {
+        // 关闭流程跑在主线程上，记录各阶段耗时以便定位退出卡顿
+        long tStart = System.nanoTime();
         Logger.info("Shutting down voxy instance");
         this.isRunning = false;
+        // 清理线程在循环里 Thread.sleep(1000)，只 join 的话最多要白等 1 秒；
+        // 它已经处理了 InterruptedException（视为退出），这里直接中断唤醒
+        this.worldCleaner.interrupt();
         try {
             this.worldCleaner.join();
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
+        long tCleanerJoined = System.nanoTime();
         this.cleanIdle();
 
         if (!this.activeWorlds.isEmpty()) {
@@ -231,8 +237,11 @@ public abstract class VoxyInstance {
             this.activeWorldLock.unlockRead(stamp);
         }
 
+        long tIdle = System.nanoTime();
         try {this.ingestService.shutdown();} catch (Exception e) {Logger.error(e);}
+        long tIngest = System.nanoTime();
         try {this.savingService.shutdown();} catch (Exception e) {Logger.error(e);}
+        long tSaving = System.nanoTime();
 
 
         long stamp = this.activeWorldLock.writeLock();
@@ -260,13 +269,24 @@ public abstract class VoxyInstance {
             this.activeWorlds.clear();
         }
 
+        long tWorldsFreed = System.nanoTime();
         try {this.threadPool.shutdown();} catch (Exception e) {Logger.error(e);}
+        long tPool = System.nanoTime();
 
         if (!this.activeWorlds.isEmpty()) {
             throw new IllegalStateException("Not all worlds shutdown");
         }
         Logger.info("Instance shutdown");
         this.activeWorldLock.unlockWrite(stamp);
+        Logger.info(String.format(
+                "实例关闭耗时(ms): 总=%d | 清理线程join=%d 空闲清理=%d 摄取=%d 保存=%d 释放世界=%d 线程池=%d",
+                (tPool - tStart) / 1_000_000L,
+                (tCleanerJoined - tStart) / 1_000_000L,
+                (tIdle - tCleanerJoined) / 1_000_000L,
+                (tIngest - tIdle) / 1_000_000L,
+                (tSaving - tIngest) / 1_000_000L,
+                (tWorldsFreed - tSaving) / 1_000_000L,
+                (tPool - tWorldsFreed) / 1_000_000L));
     }
 
     public boolean isIngestEnabled(WorldIdentifier worldId) {

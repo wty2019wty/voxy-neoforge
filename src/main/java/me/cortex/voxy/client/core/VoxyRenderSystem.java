@@ -487,38 +487,79 @@ public class VoxyRenderSystem {
     }
 
     public void shutdown() {
+        // 关闭流程全部跑在主线程上，这里记录每一步耗时，方便定位退出时卡顿的具体来源
+        long t0 = System.nanoTime();
         Logger.info("Flushing download stream");
         DownloadStream.INSTANCE.flushWaitClear();
+        long t1 = System.nanoTime();
         Logger.info("Shutting down rendering");
+        long tNode, tModel, tRenderGen, tTraversal, tCleaner, tGeometry, tChunkBound, tViewport;
         try {
             //Cleanup callbacks
             this.worldIn.setDirtyCallback(null);
             this.worldIn.getMapper().setBiomeCallback(null);
             this.worldIn.getMapper().setStateCallback(null);
 
+            long s = System.nanoTime();
             this.nodeManager.stop();
+            tNode = elapsedMs(s);
 
+            s = System.nanoTime();
             this.modelService.shutdown();
+            tModel = elapsedMs(s);
+
+            s = System.nanoTime();
             this.renderGen.shutdown();
+            tRenderGen = elapsedMs(s);
+
+            s = System.nanoTime();
             this.traversal.free();
+            tTraversal = elapsedMs(s);
+
+            s = System.nanoTime();
             this.nodeCleaner.free();
+            tCleaner = elapsedMs(s);
 
+            s = System.nanoTime();
             this.geometryData.free();
-            this.chunkBoundRenderer.free();
+            tGeometry = elapsedMs(s);
 
+            s = System.nanoTime();
+            this.chunkBoundRenderer.free();
+            tChunkBound = elapsedMs(s);
+
+            s = System.nanoTime();
             this.viewportSelector.free();
-        } catch (Exception e) {Logger.error("Error shutting down renderer components", e);}
+            tViewport = elapsedMs(s);
+        } catch (Exception e) {
+            Logger.error("Error shutting down renderer components", e);
+            tNode = tModel = tRenderGen = tTraversal = tCleaner = tGeometry = tChunkBound = tViewport = -1;
+        }
+        long t2 = System.nanoTime();
         Logger.info("Shutting down render pipeline");
         try {this.pipeline.free();} catch (Exception e){Logger.error("Error releasing render pipeline", e);}
-
-
+        long t3 = System.nanoTime();
 
         Logger.info("Flushing download stream");
         DownloadStream.INSTANCE.flushWaitClear();
+        long t4 = System.nanoTime();
 
         //Release hold on the world
         this.worldIn.releaseRef();
+        long t5 = System.nanoTime();
         Logger.info("Render shutdown completed");
+        Logger.info(String.format(
+                "渲染关闭耗时(ms): 总=%d | 下载流=%d 节点线程=%d 模型=%d 网格生成=%d 遍历=%d 清理器=%d 几何缓冲=%d 区块包围=%d 视口=%d 管线=%d 下载流2=%d 释放世界=%d",
+                elapsedMs(t0), elapsedMs(t0, t1), tNode, tModel, tRenderGen, tTraversal, tCleaner,
+                tGeometry, tChunkBound, tViewport, elapsedMs(t2, t3), elapsedMs(t3, t4), elapsedMs(t4, t5)));
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return elapsedMs(startNanos, System.nanoTime());
+    }
+
+    private static long elapsedMs(long startNanos, long endNanos) {
+        return (endNanos - startNanos) / 1_000_000L;
     }
 
     private static long getGeometryBufferSize() {
