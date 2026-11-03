@@ -3,6 +3,7 @@ package me.cortex.voxy.client;
 import me.cortex.voxy.client.core.IGetVoxyRenderSystem;
 import me.cortex.voxy.client.core.VoxyRenderSystem;
 import me.cortex.voxy.client.core.gl.Capabilities;
+import me.cortex.voxy.client.core.gl.GlStackDebug;
 import me.cortex.voxy.client.core.model.bakery.BudgetBufferRenderer;
 import me.cortex.voxy.client.core.rendering.util.SharedIndexBuffer;
 import me.cortex.voxy.common.Logger;
@@ -35,6 +36,10 @@ public class VoxyClient {
 
     public static void initVoxyClient() {
         Capabilities.init();//Ensure clinit is called
+
+        // push/pop 失衡诊断（默认关闭，需 -Dvoxy.glStackDebug=true）
+        // 放在初始化阶段安装，这样从进入游戏开始的所有 GL 错误都能抓到调用栈
+        GlStackDebug.install();
 
         if (Capabilities.INSTANCE.hasBrokenDepthSampler) {
             Logger.error("AMD broken depth sampler detected, voxy does not work correctly and has been disabled, this will hopefully be fixed in the future");

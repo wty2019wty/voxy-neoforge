@@ -5,6 +5,7 @@
   "client": [
     "minecraft.AccessorLightTexture",
     "minecraft.AccessorTextureAtlas",
+    "minecraft.MixinActiveProfiler",
     "minecraft.MixinClientChunkCache",
     "minecraft.MixinClientCommonPacketListenerImpl",
     "minecraft.MixinClientLevel",
