@@ -33,7 +33,7 @@ public final class GlStackDebug {
 
         var cap = GL.getCapabilities();
         if (cap.glDebugMessageCallback == 0) {
-            Logger.warn("[GlStackDebug] 当前 GL 上下文不支持 KHR_debug，无法安装调试回调");
+            Logger.warn("[GlStackDebug] KHR_debug is not available, cannot install the debug callback");
             return;
         }
 
@@ -45,7 +45,7 @@ public final class GlStackDebug {
         GL43.glDebugMessageControl(GL43.GL_DONT_CARE, GL43.GL_DONT_CARE, GL43.GL_DONT_CARE, 0, true);
         GL43.glDebugMessageCallback(callback, 0L);
 
-        Logger.info("[GlStackDebug] 已安装同步 GL 调试回调，GL 错误将打印真实调用栈");
+        Logger.info("[GlStackDebug] installed synchronous GL debug callback; GL errors will print caller stacks");
     }
 
     private static void onMessage(int source, int type, int id, int severity, int length, long message, long userParam) {
@@ -58,7 +58,7 @@ public final class GlStackDebug {
         try {
             msg = GLDebugMessageCallback.getMessage(length, message);
         } catch (Throwable t) {
-            msg = "<读取 GL 调试消息失败>";
+            msg = "<failed to read GL debug message>";
         }
 
         PushPopDebug.dump("GL " + glErrorName(id) + " (" + id + "): " + msg, null);

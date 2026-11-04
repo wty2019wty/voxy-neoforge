@@ -1,11 +1,8 @@
 package me.cortex.voxy.client.mixin.minecraft;
 
-import it.unimi.dsi.fastutil.longs.LongList;
 import me.cortex.voxy.client.core.util.PushPopDebug;
 import net.minecraft.util.profiling.ActiveProfiler;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -13,34 +10,47 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * 定位“每帧多 pop 一次”的 profiler 侧元凶。
  *
- * <p>正常情况下，一个 profiler tick 内只有 {@code endTick()} 会把栈弹到只剩 root 之后再弹掉
- * root。如果其它代码在 tick 还没结束时就把 root 弹掉，说明它多 pop 了一次；此时打印调用栈
- * 即可定位到具体是哪个 mod/哪段渲染代码。
+ * <p>给 {@code ActiveProfiler} 的 push/pop 维护一份影子栈，记录每个段是由哪个方法压入的；
+ * 如果某个 pop 弹出的段不是同一个方法压入的，就说明中间发生了不匹配的 pop，
+ * 此时打印双方调用点和完整调用栈即可定位到具体 mod。
  *
- * <p>通过 {@code -Dvoxy.profilerDebug=true} 开启。
+ * <p>注意：{@code ActiveProfiler} 只在 F3 profiler 饼图打开时才会被使用，
+ * 平时是 {@code InactiveProfiler}，所以复现时需要把饼图打开。
+ *
+ * <p>通过 {@code -Dvoxy.profilerDebug=true} 开启检测，
+ * {@code -Dvoxy.profilerTrace=true} 额外输出前几个 tick 的完整操作轨迹。
  */
 @Mixin(ActiveProfiler.class)
 public abstract class MixinActiveProfiler {
-    @Shadow @Final private LongList startTimes;
-
-    @Inject(method = "pop", at = @At("HEAD"))
-    private void voxy$detectPrematureRootPop(CallbackInfo ci) {
+    @Inject(method = "startTick", at = @At("HEAD"))
+    private void voxy$tickStart(CallbackInfo ci) {
         if (!PushPopDebug.PROFILER_ENABLED) {
             return;
         }
-        // 只检查“即将弹掉 root”的那一次 pop
-        if (this.startTimes.size() != 1) {
+        PushPopDebug.onTickStart(this);
+    }
+
+    @Inject(method = "endTick", at = @At("TAIL"))
+    private void voxy$tickEnd(CallbackInfo ci) {
+        if (!PushPopDebug.PROFILER_ENABLED) {
             return;
         }
+        PushPopDebug.onTickEnd(this);
+    }
 
-        var trace = Thread.currentThread().getStackTrace();
-        for (StackTraceElement frame : trace) {
-            if ("net.minecraft.util.profiling.ActiveProfiler".equals(frame.getClassName())
-                    && "endTick".equals(frame.getMethodName())) {
-                return;// 正常的 tick 结束
-            }
+    @Inject(method = "push(Ljava/lang/String;)V", at = @At("HEAD"))
+    private void voxy$onPush(String name, CallbackInfo ci) {
+        if (!PushPopDebug.PROFILER_ENABLED) {
+            return;
         }
+        PushPopDebug.onPush(this, name);
+    }
 
-        PushPopDebug.dump("ActiveProfiler 在 tick 结束前把 root 弹掉了（多 pop 一次）", trace);
+    @Inject(method = "pop", at = @At("HEAD"))
+    private void voxy$onPop(CallbackInfo ci) {
+        if (!PushPopDebug.PROFILER_ENABLED) {
+            return;
+        }
+        PushPopDebug.onPop(this);
     }
 }
