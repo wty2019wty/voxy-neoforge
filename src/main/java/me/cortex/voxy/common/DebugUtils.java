@@ -3,6 +3,7 @@ package me.cortex.voxy.common;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import me.cortex.voxy.common.world.WorldEngine;
+import net.minecraft.network.chat.Component;
 
 import static me.cortex.voxy.common.world.WorldEngine.UPDATE_TYPE_CHILD_EXISTENCE_BIT;
 
@@ -13,7 +14,7 @@ public class DebugUtils {
             engine.acquireRef();
             try {
                 Logger.info("Verifying top level node masks, start");
-                Logger.showInHUD("Starting tln child verification" + (attemptRepair?" attemptting repairs on error":""));
+                Logger.showInHUD(Component.translatable(attemptRepair ? "voxy.message.verifying_tln_repair" : "voxy.message.verifying_tln"));
                 LongArrayFIFOQueue positions = new LongArrayFIFOQueue();
                 engine.storage.iteratePositions(WorldEngine.MAX_LOD_LAYER, positions::enqueue);
                 int count = positions.size();
@@ -28,7 +29,7 @@ public class DebugUtils {
                     Logger.info("Verification aborted due to shutdown");
                 } else {
                     Logger.info("Verification complete");
-                    Logger.showInHUD("Verification complete");
+                    Logger.showInHUD(Component.translatable("voxy.message.verification_complete"));
                 }
             } finally {
                 engine.releaseRef();

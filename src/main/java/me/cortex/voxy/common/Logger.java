@@ -58,11 +58,15 @@ public class Logger {
     }
 
     public static void showInHUD(String msg) {
+        showInHUD(Component.literal(msg));
+    }
+
+    public static void showInHUD(Component comp) {
         var instance = Minecraft.getInstance();
         if (instance != null) {
             instance.executeIfPossible(() -> {
                 var player = Minecraft.getInstance().player;
-                if (player != null) instance.getChatListener().handleSystemMessage(Component.literal(msg), true);
+                if (player != null) instance.getChatListener().handleSystemMessage(comp, true);
             });
         }
     }

@@ -144,6 +144,7 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                                         SSAO.SSAOMode.class,
                                         Component.translatable("voxy.config.general.ssao_mode"),
                                         ()->CFG.getSSAOMode(), v->CFG.setSSAOMode(v))
+                                        .setNameProvider(m->Component.translatable("voxy.config.general.ssao_mode." + m.name().toLowerCase(java.util.Locale.ROOT)))
                                         .setImpact(OptionImpact.MEDIUM)//TODO make it on igpus this is high
                                         .setPostChangeFlags(RENDER_RELOAD)
                         ), new Group(

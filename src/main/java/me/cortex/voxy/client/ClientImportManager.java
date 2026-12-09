@@ -18,7 +18,7 @@ public class ClientImportManager extends ImportManager {
             super(importer);
 
             this.bossbarUUID = UUID.randomUUID();
-            this.bossBar = new LerpingBossEvent(this.bossbarUUID, Component.nullToEmpty("Voxy world importer"), 0.0f, BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS, false, false, false);
+            this.bossBar = new LerpingBossEvent(this.bossbarUUID, Component.translatable("voxy.import.bossbar"), 0.0f, BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS, false, false, false);
             Minecraft.getInstance().execute(()->{
                 Minecraft.getInstance().gui.getBossOverlay().events.put(bossBar.getId(), bossBar);
             });
@@ -31,7 +31,7 @@ public class ClientImportManager extends ImportManager {
             }
             Minecraft.getInstance().execute(()->{
                 this.bossBar.setProgress((float) (((double)completed) / ((double) Math.max(1, outOf))));
-                this.bossBar.setName(Component.nullToEmpty("Voxy import: " + completed + "/" + outOf + " chunks"));
+                this.bossBar.setName(Component.translatable("voxy.import.progress", completed, outOf));
             });
             return true;
         }
@@ -43,9 +43,8 @@ public class ClientImportManager extends ImportManager {
                 Minecraft.getInstance().gui.getBossOverlay().events.remove(this.bossbarUUID);
                 long delta = Math.max(System.currentTimeMillis() - this.startTime, 1);
 
-                String msg = "Voxy world import finished in " + (delta/1000) + " seconds, averaging " + (int)(total/(delta/1000f)) + " chunks per second";
-                Minecraft.getInstance().gui.getChat().addMessage(Component.literal(msg));
-                Logger.info(msg);
+                Logger.info("Voxy world import finished in " + (delta/1000) + " seconds, averaging " + (int)(total/(delta/1000f)) + " chunks per second");
+                Minecraft.getInstance().gui.getChat().addMessage(Component.translatable("voxy.import.finished", delta/1000, (int)(total/(delta/1000f))));
             });
         }
     }

@@ -1,0 +1,72 @@
+{
+  "voxy.config.title": "Voxy",
+
+  "voxy.config.general": "通用",
+  "voxy.config.rendering": "渲染",
+
+  "voxy.config.general.enabled": "启用 Voxy",
+  "voxy.config.general.enabled.tooltip": "完全启用或禁用 Voxy",
+
+  "voxy.config.general.serviceThreads": "服务线程数",
+  "voxy.config.general.serviceThreads.tooltip": "ServiceThreadPool 可使用的线程数量",
+
+  "voxy.config.general.useSodiumBuilder": "使用 Sodium 线程",
+  "voxy.config.general.useSodiumBuilder.tooltip": "将 Sodium 的工作线程纳入 Voxy 的线程池，可减少快速移动时在高渲染距离下的卡顿",
+
+  "voxy.config.general.ingest": "区块摄入",
+  "voxy.config.general.ingest.tooltip": "启用或禁用 Voxy 将新区块转换为 LOD 的能力",
+
+  "voxy.config.general.rendering": "Voxy 渲染",
+  "voxy.config.general.rendering.tooltip": "启用或禁用 Voxy 渲染",
+
+  "voxy.config.general.subDivisionSize": "细分画幅像素面积",
+  "voxy.config.general.subDivisionSize.tooltip": "屏幕空间包围盒细分到更小 LOD 之前的最大像素尺寸（面积）（越小画质越高）",
+
+  "voxy.config.general.renderDistance": "渲染距离",
+  "voxy.config.general.renderDistance.tooltip": "Voxy 的渲染距离（单位：区块）",
+
+  "voxy.config.general.simulated_contraption_render_distance": "模拟飞行装置渲染距离",
+  "voxy.config.general.simulated_contraption_render_distance.tooltip": "以原版渲染距离为基础，按该百分比乘以 Voxy 渲染距离来渲染模拟飞行装置",
+
+  "voxy.config.general.environmental_fog": "启用环境雾效",
+  "voxy.config.general.environmental_fog.tooltip": "启用或禁用 Voxy 渲染的环境雾效",
+
+  "voxy.config.general.ssao_mode": "SSAO 模式",
+  "voxy.config.general.ssao_mode.tooltip": "屏幕空间环境光遮蔽（SSAO）所用的模式（自动模式会在控制性能损耗的同时尽量选择最佳选项）",
+  "voxy.config.general.ssao_mode.auto": "自动",
+  "voxy.config.general.ssao_mode.basic": "基础",
+  "voxy.config.general.ssao_mode.better": "增强",
+  "voxy.config.general.ssao_mode.best": "最佳",
+
+  "voxy.config.general.adaptCloudDistance": "自适应云层距离",
+  "voxy.config.general.adaptCloudDistance.tooltip": "根据当前渲染距离自动扩展云层距离（上限为 256）",
+
+  "voxy.config.general.cloudDistance": "云层距离",
+  "voxy.config.general.cloudDistance.tooltip": "云层渲染距离（单位：区块）（仅在禁用自适应云层距离时生效）",
+  "voxy.config.general.cloudDistance.adaptive": "自适应",
+  "voxy.config.general.cloudDistance.default": "默认",
+
+  "voxy.config.general.fogIntensity": "雾效强度",
+  "voxy.config.general.fogIntensity.tooltip": "地形雾效不透明度乘数。0.0 = 关闭，1.0 = 原版，3.0 = 三倍",
+
+  "voxy.config.general.fogDensity": "雾效密度",
+  "voxy.config.general.fogDensity.tooltip": "雾的密度；值越大雾越浓",
+
+  "voxy.config.general.fogCurve": "雾效曲线",
+  "voxy.config.general.fogCurve.tooltip": "雾曲线的形态。0.0 = 线性，值越高雾越集中在远端",
+
+  "voxy.config.general.skyFogDistance": "天空雾效距离",
+  "voxy.config.general.skyFogDistance.tooltip": "距离越大，天空雾效越锐利",
+
+  "voxy.message.must_enable_voxy": "使用此功能前需先在设置中启用 Voxy",
+  "voxy.message.must_be_singleplayer": "使用此指令时必须处于单人游戏",
+  "voxy.message.region_folder_not_found": "找不到当前维度的 region 文件夹",
+  "voxy.message.render_distance_warning": "Voxy：原版渲染距离设为 2 时屏幕边缘可能出现罕见的剔除问题，请使用 3 或更高",
+  "voxy.message.verifying_tln": "正在验证顶层节点子节点……",
+  "voxy.message.verifying_tln_repair": "正在验证顶层节点子节点（出错时尝试修复）……",
+  "voxy.message.verification_complete": "验证完成",
+
+  "voxy.import.bossbar": "Voxy 世界导入器",
+  "voxy.import.progress": "Voxy 导入进度：%s/%s 个区块",
+  "voxy.import.finished": "Voxy 世界导入完成，用时 %s 秒，平均 %s 个区块/秒"
+}
