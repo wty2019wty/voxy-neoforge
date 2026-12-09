@@ -15,6 +15,14 @@
     "chunky.MixinForgeWorld",
 //? if neoforge
     "chunky.MixinNeoForgeWorld"
+//? if 1.21.1
+    ,
+    "sable.MixinClientSubLevelFinalizeLighting",
+    "sable.MixinPhysicsChunkTicketManager",
+    "sable.MixinSubLevelHoldingChunk",
+    "sable.MixinSubLevelHoldingChunkMap",
+    "sable.SableSubLevelHoldingChunkMapAccessor",
+    "sable.MixinSubLevelTrackingSystem"
   ],
   "overwrites": {
     "requireAnnotations": true

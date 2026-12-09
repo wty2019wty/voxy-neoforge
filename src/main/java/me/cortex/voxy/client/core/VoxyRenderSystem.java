@@ -490,6 +490,11 @@ public class VoxyRenderSystem {
         return this.viewportSelector.getViewport();
     }
 
+    // Sable 深度合并垫片需要的已合并深度纹理句柄，见 VoxySableDepthShim
+    public int getSableOcclusionDepthTexture() {
+        return this.pipeline.getSableOcclusionDepthTexture();
+    }
+
     public void addDebugInfo(List<String> debug) {
         debug.add("Buf/Tex [#/Mb]: [" + GlBuffer.getCount() + "/" + (GlBuffer.getTotalSize()/1_000_000) + "],[" + GlTexture.getCount() + "/" + (GlTexture.getEstimatedTotalSize()/1_000_000)+"]");
         {

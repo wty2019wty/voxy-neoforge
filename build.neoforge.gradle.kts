@@ -72,6 +72,10 @@ dependencies {
 
     val viveNeo = prop("deps.vivecraft")
     compileOnly("maven.modrinth:vivecraft:$viveNeo")
+
+    // Sable 兼容（仅 1.21.1 变体）：编译期引用，运行时由 sable mod 本体提供
+    compileOnly("maven.modrinth:sable:${prop("deps.sable")}")
+    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-$minecraftVersion:${prop("deps.sable-companion")}")
     compileOnly("maven.modrinth:flashback:${prop("deps.flashback")}")
 
     implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))

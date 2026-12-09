@@ -4,9 +4,11 @@ import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.IGetVoxyRenderSystem;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.FogRenderer.FogMode;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -47,9 +49,15 @@ public class MixinFogRenderer {
                 return;
             }
 
+            // 与 aero 一致：捕获雾的起点绑到原版渲染距离末端（减去一段雾带），终点仍为 LOD 距离
+            // 这样模拟装置的 fog 与地形/LOD fog 对齐（提交 ff54b954）
+            float vanillaViewDistance = Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0F, 32.0F);
+            float fogRange = Mth.clamp(vanillaViewDistance / 10.0F, 4.0F, 64.0F);
+            float capturedFogStart = vanillaViewDistance - fogRange;
+
             // Fog spans from the camera to the edge of the LOD render distance, shared by vanilla chunks and LODs
             float fogEnd = VoxyConfig.CONFIG.sectionRenderDistance * 32 * 16;
-            vrs.setCapturedFog(0, fogEnd, RenderSystem.getShaderFogColor());
+            vrs.setCapturedFog(capturedFogStart, fogEnd, RenderSystem.getShaderFogColor());
 
             if (!VoxyConfig.CONFIG.useEnvironmentalFog || VoxyConfig.CONFIG.fogIntensity <= 0.0f) {
                 RenderSystem.setShaderFogStart(999999999);

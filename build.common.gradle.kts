@@ -117,6 +117,11 @@ repositories {
             url = uri("https://maven.su5ed.dev/releases")
         }
     }
+    // Sable companion 仓库（不受 useRubyOnly 开关影响，1.21.1 变体编译期必需）
+    maven {
+        name = "RyanHCode"
+        url = uri("https://maven.ryanhcode.dev/releases")
+    }
 }
 
 extensions.configure<StonecutterBuildExtension> {

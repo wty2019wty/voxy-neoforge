@@ -1,6 +1,7 @@
 package me.cortex.voxy.client.config;
 
 import me.cortex.voxy.client.ClientSessionEvents;
+import me.cortex.voxy.client.compat.sable.SableClientRenderDistance;
 import me.cortex.voxy.client.config.SodiumConfigBuilder.*;
 import me.cortex.voxy.client.core.IGetVoxyRenderSystem;
 import me.cortex.voxy.client.core.SSAO;
@@ -30,6 +31,8 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                 .setIcon(ResourceLocation.parse("voxy:icon.png"));
 
         final var RENDER_RELOAD = OptionFlag.REQUIRES_RENDERER_RELOAD.getId().toString();
+        // Sable 兼容滑块仅在装有 Sable 时出现
+        final boolean sableInstalled = VoxyCommon.getPlatformUtil().isModLoaded("sable");
 
         SodiumConfigBuilder.buildToSodium(B, cc, CFG::save, postOp->{
                     postOp.register("voxy:update_threads", ()->{
@@ -59,6 +62,8 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                                                 }
                                                 VoxyCommon.shutdownInstance();
                                             }
+                                            CFG.syncSableContraptionRenderDistance();
+                                            if (sableInstalled) SableClientRenderDistance.refreshSableRenderData();
                                         }).setPostChangeFlags(RENDER_RELOAD, "voxy:iris_reload").setEnabler(null)
                         ), new Group(
                                 new IntOption(
@@ -94,6 +99,8 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                                                     vrsh.voxy$shutdownRenderer();
                                                 }
                                             }
+                                            CFG.syncSableContraptionRenderDistance();
+                                            if (sableInstalled) SableClientRenderDistance.refreshSableRenderData();
                                         },"voxy:enabled", RENDER_RELOAD)
                                         .setPostChangeFlags("voxy:iris_reload")
                                         .setEnabler("voxy:enabled")
@@ -122,6 +129,8 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                                                     vrs.setRenderDistance(CFG.sectionRenderDistance);
                                                 }
                                             }
+                                            CFG.syncSableContraptionRenderDistance();
+                                            if (sableInstalled) SableClientRenderDistance.refreshSableRenderData();
                                         }, "voxy:rendering", RENDER_RELOAD)
                                         .setImpact(OptionImpact.MEDIUM)
                         ), new Group(
@@ -174,7 +183,25 @@ public class VoxyConfigMenu implements ConfigEntryPoint {
                                         .setPostChangeFlags(RENDER_RELOAD)
                         )
                         .setEnablerInherit(s->!IrisUtil.irisShadersEnabledInConfig(), ConfigState.UPDATE_ON_REBUILD)
-                ).setEnablerAND("voxy:enabled", "voxy:rendering"));
+                ).setEnablerAND("voxy:enabled", "voxy:rendering"),
+
+                // Sable 模拟装置渲染距离（仅在装有 Sable 时显示，与 aero 的配置项一致）
+                sableInstalled ? new Page(Component.translatable("voxy.config.general"),
+                        new Group(
+                                new IntOption(
+                                        "voxy:simulated_contraption_render_distance",
+                                        Component.translatable("voxy.config.general.simulated_contraption_render_distance"),
+                                        Component.translatable("voxy.config.general.simulated_contraption_render_distance.tooltip"),
+                                        ()->CFG.simulatedContraptionRenderDistancePercent, v->CFG.simulatedContraptionRenderDistancePercent=v,
+                                        new Range(0, 100, 1))
+                                        .setFormatter(v->Component.literal(v + "%"))
+                                        .setImpact(OptionImpact.MEDIUM)
+                                        .setPostChangeRunner(c->{
+                                            CFG.syncSableContraptionRenderDistance();
+                                            SableClientRenderDistance.refreshSableRenderData();
+                                        })
+                        )
+                ).setEnablerAND("voxy:enabled", "voxy:rendering") : null);
 
     }
 

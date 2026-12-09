@@ -26,6 +26,24 @@ public class MixinClientChunkCache implements ICheekyClientChunkCache {
     private volatile ClientChunkCache.Storage storage;
 
     @Override
+    public boolean voxy$isInStorageRange(int x, int z) {
+        //? if 1.21.1 {
+        // Storage.inRange 是包级方法，Mixin 类不在同一包下不可见；用宽高范围近似判断即可
+        // （仅供 Sable 天光回退决定是否还能读到原版区块）
+        try {
+            var storageClass = this.storage.getClass();
+            var inRange = storageClass.getDeclaredMethod("inRange", int.class, int.class);
+            inRange.setAccessible(true);
+            return (boolean) inRange.invoke(this.storage, x, z);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+        //? } else {
+        return false;
+        //? }
+    }
+
+    @Override
     public @Nullable LevelChunk voxy$cheekyGetChunk(int x, int z) {
         //This doesnt do the in range check stuff, it just gets the chunk at all costs
         var chunk = this.storage.getChunk(this.storage.getIndex(x, z));

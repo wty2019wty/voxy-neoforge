@@ -271,4 +271,9 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
     //Null means no scaling factor
     public float[] getRenderScalingFactor() {return null;}
 
+    // 深度遮挡纹理的 GL 句柄；0 表示当前管线不支持向 Sable 暴露已合并深度
+    public int getSableOcclusionDepthTexture() {
+        return 0;
+    }
+
 }

@@ -33,6 +33,8 @@ public class VoxyConfig
     public boolean enableRendering = true;
     public boolean ingestEnabled = true;
     public float sectionRenderDistance = 16;
+    // Sable 模拟装置渲染距离百分比（仅装 Sable 时生效，见 versions/1.21.1 的 Sable 兼容层）
+    public int simulatedContraptionRenderDistancePercent = 50;
     public int serviceThreads = (int) Math.max(CpuLayout.getCoreCount()/1.5, 1);
     public float subDivisionSize = 64;
     public int skyFogDistance = 96;
@@ -85,9 +87,23 @@ public class VoxyConfig
         }
     }
 
+    // 将渲染开关与距离同步到 Sable 兼容层（仅 1.21.1 变体实际生效，其余变体为空转）
+    //? if 1.21.1 {
+    public void syncSableContraptionRenderDistance() {
+        me.cortex.voxy.commonImpl.compat.sable.SableContraptionRenderDistance.updateClientConfig(
+                this.isRenderingEnabled(),
+                this.sectionRenderDistance,
+                this.simulatedContraptionRenderDistancePercent
+        );
+    }
+    //? }
+
     public void save() {
         if (!VoxyCommon.isAvailable()) {
             Logger.info("Not saving config since voxy is unavalible");
+            //? if 1.21.1 {
+            this.syncSableContraptionRenderDistance();
+            //? }
             return;
         }
 
@@ -96,6 +112,9 @@ public class VoxyConfig
         } catch (IOException e) {
             Logger.error("Failed to write config file", e);
         }
+        //? if 1.21.1 {
+        this.syncSableContraptionRenderDistance();
+        //? }
     }
 
     private static Path getConfigPath() {

@@ -41,10 +41,4 @@ type="optional"
 versionRange="[1.8,)"
 ordering="NONE"
 side="CLIENT"
-[[dependencies.${mod_id}]]
-modId="sable"
-type="incompatible"
-reason="Difficult to diagnose slowdowns"
-versionRange="[0,)"
-ordering="NONE"
-side="BOTH"
+ # Sable 已通过 versions/1.21.1 的兼容层支持（渲染距离/裁剪/深度/区块 ticket/天光同步）
