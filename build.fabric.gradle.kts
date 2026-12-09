@@ -163,8 +163,9 @@ dependencies {
     modCompileOnly("maven.modrinth:vivecraft:$viveFabric")
 
     // Sable 兼容（仅 1.21.1 变体）：编译期引用，运行时由 sable mod 本体提供
+    // 用 modCompileOnly 让 Loom 把 intermediary 命名的 Sable jar 重映射到 Mojang 映射
     if (project.name == "1.21.1-fabric") {
-        compileOnly("maven.modrinth:sable:${prop("deps.sable")}")
+        modCompileOnly("maven.modrinth:sable:${prop("deps.sable")}")
         compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-$minecraftVersion:${prop("deps.sable-companion")}")
     }
     modCompileOnly("maven.modrinth:flashback:${prop("deps.flashback")}")

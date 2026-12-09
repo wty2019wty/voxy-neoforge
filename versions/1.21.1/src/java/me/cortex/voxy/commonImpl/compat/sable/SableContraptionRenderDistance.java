@@ -6,7 +6,6 @@ import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import net.minecraft.server.level.ServerLevel;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -14,7 +13,6 @@ import java.nio.file.Path;
 
 public final class SableContraptionRenderDistance {
     private static final Path CONFIG_PATH = VoxyCommon.getPlatformUtil().getConfigDir().resolve("voxy-config.json");
-    private static final Path SABLE_COMMON_CONFIG_PATH = VoxyCommon.getPlatformUtil().getConfigDir().resolve("sable-common.toml");
     private static final int CONFIG_REFRESH_TICKS = 20;
     private static final int CHUNKS_PER_SECTION_RENDER_DISTANCE = 32;
     private static final int BLOCKS_PER_CHUNK = 16;
@@ -27,16 +25,29 @@ public final class SableContraptionRenderDistance {
     private static ConfigSnapshot cachedConfig = DISABLED_CONFIG;
     private static volatile ConfigSnapshot runtimeClientConfig;
     private static long nextConfigRefreshTick;
-    private static double cachedDedicatedServerRangeBlocks = DEDICATED_SERVER_FALLBACK_BLOCKS;
-    private static long cachedDedicatedServerConfigLastModified = Long.MIN_VALUE;
-    private static long nextDedicatedServerConfigRefreshTick;
 
     private SableContraptionRenderDistance() {
     }
 
+    private static SableTrackingRange trackingRangeImpl;
+
+    static void setTrackingRange(SableTrackingRange impl) {
+        trackingRangeImpl = impl;
+    }
+
+    private static SableTrackingRange trackingRange() {
+        if (trackingRangeImpl == null) {
+            throw new IllegalStateException("Sable tracking range reader not initialized");
+        }
+        return trackingRangeImpl;
+    }
+
     public static double getRangeBlocks(ServerLevel level) {
+        // Voxy 渲染在客户端（集成服/单人）；专用服没有 Voxy 渲染时，
+        // 服务端直接采用 Sable 2.0.6 的 sub_level_tracking_range
+        // （NeoForge 走 ModConfigSpec，Fabric 走其 TOML 配置，见各自加载器实现）
         if (level.getServer().isDedicatedServer()) {
-            return getDedicatedServerRangeBlocks(level.getGameTime());
+            return trackingRange().readDedicatedServerRangeBlocks();
         }
 
         ConfigSnapshot config = runtimeClientConfig;
@@ -82,60 +93,6 @@ public final class SableContraptionRenderDistance {
         }
 
         runtimeClientConfig = new ConfigSnapshot(true, sectionRenderDistance, simulatedContraptionRenderDistancePercent, Long.MAX_VALUE);
-    }
-
-    private static double getDedicatedServerRangeBlocks(long gameTime) {
-        if (gameTime < nextDedicatedServerConfigRefreshTick) {
-            return cachedDedicatedServerRangeBlocks;
-        }
-        nextDedicatedServerConfigRefreshTick = gameTime + CONFIG_REFRESH_TICKS;
-
-        long lastModified;
-        try {
-            lastModified = Files.exists(SABLE_COMMON_CONFIG_PATH) ? Files.getLastModifiedTime(SABLE_COMMON_CONFIG_PATH).toMillis() : Long.MIN_VALUE;
-        } catch (IOException e) {
-            return DEDICATED_SERVER_FALLBACK_BLOCKS;
-        }
-
-        if (cachedDedicatedServerConfigLastModified == lastModified) {
-            return cachedDedicatedServerRangeBlocks;
-        }
-
-        cachedDedicatedServerConfigLastModified = lastModified;
-        cachedDedicatedServerRangeBlocks = loadDedicatedServerRangeBlocks();
-        return cachedDedicatedServerRangeBlocks;
-    }
-
-    private static double loadDedicatedServerRangeBlocks() {
-        if (!Files.exists(SABLE_COMMON_CONFIG_PATH)) {
-            return DEDICATED_SERVER_FALLBACK_BLOCKS;
-        }
-
-        try (BufferedReader reader = Files.newBufferedReader(SABLE_COMMON_CONFIG_PATH)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                int commentStart = line.indexOf('#');
-                if (commentStart >= 0) {
-                    line = line.substring(0, commentStart);
-                }
-
-                line = line.trim();
-                if (!line.startsWith("sub_level_tracking_range")) {
-                    continue;
-                }
-
-                int assignment = line.indexOf('=');
-                if (assignment < 0) {
-                    continue;
-                }
-
-                return Math.max(0.0, Double.parseDouble(line.substring(assignment + 1).trim()));
-            }
-        } catch (IOException | RuntimeException e) {
-            Logger.error("Failed to load Sable sub_level_tracking_range for Voxy Sable LOD compatibility", e);
-        }
-
-        return DEDICATED_SERVER_FALLBACK_BLOCKS;
     }
 
     private static ConfigSnapshot getConfig(long gameTime) {

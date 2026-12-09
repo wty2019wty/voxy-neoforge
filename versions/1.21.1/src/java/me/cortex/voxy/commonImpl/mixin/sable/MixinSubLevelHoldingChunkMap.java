@@ -23,8 +23,9 @@ public class MixinSubLevelHoldingChunkMap {
     @Final
     private ServerLevel level;
 
+    // Sable 2.0.6 的 processUnload 签名为 (ChunkPos, Collection<ServerSubLevel>)
     @Inject(method = "processUnload", at = @At("TAIL"), remap = false)
-    private void voxy$markProcessedHoldingChunk(ChunkPos chunkPos, CallbackInfo ci) {
+    private void voxy$markProcessedHoldingChunk(ChunkPos chunkPos, java.util.Collection<ServerSubLevel> unloaded, CallbackInfo ci) {
         voxy$markOrUnmark(chunkPos);
     }
 

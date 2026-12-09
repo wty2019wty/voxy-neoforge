@@ -28,9 +28,11 @@ public class MixinSubLevelTrackingSystem {
             return;
         }
 
+        // 与 Sable 2.0.6 原生 shouldLoad 一致：三维距离平方小于阈值平方
         double dx = position.x() - player.getX();
+        double dy = position.y() - player.getY();
         double dz = position.z() - player.getZ();
-        cir.setReturnValue((dx * dx) + (dz * dz) < rangeBlocks * rangeBlocks);
+        cir.setReturnValue((dx * dx) + (dy * dy) + (dz * dz) < rangeBlocks * rangeBlocks);
     }
 
     @Inject(method = "tick(Ldev/ryanhcode/sable/api/sublevel/SubLevelContainer;)V", at = @At("TAIL"), remap = false)
