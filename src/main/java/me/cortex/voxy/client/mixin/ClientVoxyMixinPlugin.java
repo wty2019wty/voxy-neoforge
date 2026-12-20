@@ -41,6 +41,7 @@ public class ClientVoxyMixinPlugin implements IMixinConfigPlugin {
             mixins.add("minecraft.MixinGameRendererSableRenderDistance");
             mixins.add("sable.MixinSableReacharoundCulling");
             mixins.add("sable.MixinSableDepthShim");
+            mixins.add("sable.MixinSableActiveSableCompanion");
         }
         //? }
 

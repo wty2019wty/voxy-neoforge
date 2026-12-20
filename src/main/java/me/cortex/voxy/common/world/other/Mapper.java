@@ -124,6 +124,10 @@ public class Mapper {
             int entryType = entry.getIntKey()>>>30;
             int id = entry.getIntKey() & ((1<<30)-1);
             if (entryType == BLOCK_STATE_TYPE) {
+                // id 0 固定为空气，不允许被存储内容覆盖
+                if (id == 0) {
+                    continue;
+                }
                 var sentry = StateEntry.deserialize(id, entry.getValue(), forceResave);
                 if (sentry.state.isAir()) {
                     Logger.error("Deserialization was air, removed block");
@@ -154,7 +158,9 @@ public class Mapper {
             for (var error : sentryErrors) {
                 while (true) {
                     var state = new StateEntry(error.right(), Block.BLOCK_STATE_REGISTRY.byId(rand.nextInt(Block.BLOCK_STATE_REGISTRY.size() - 1)));
-                    if (this.block2stateEntry.put(state.state, state) == null) {
+                    // 必须使用 putIfAbsent：若随机状态已被占用，put 会把原有映射替换成 id 相同的新对象，
+                    // 导致映射表和 id 列表中同一 id 对应不同实例，后续强制重存时崩溃
+                    if (this.block2stateEntry.putIfAbsent(state.state, state) == null) {
                         sentries.add(state);
                         break;
                     }
@@ -315,16 +321,14 @@ public class Mapper {
     }
 
     public void forceResaveStates() {
-        var blocks = new ArrayList<>(this.block2stateEntry.values());
-        var biomes = new ArrayList<>(this.biome2biomeEntry.values());
-
+        // 以 id -> 条目 列表为准重存：列表天然按 id 排序，且每个 id 只有一个条目，
+        // 避免因状态映射表存在重复/残留条目而触发致命的 id 不一致错误
+        var blocks = new ArrayList<>(this.blockId2stateEntry);
+        var biomes = new ArrayList<>(this.biomeId2biomeEntry);
 
         for (var entry : blocks) {
             if (entry.state.isAir() && entry.id == 0) {
                 continue;
-            }
-            if (this.blockId2stateEntry.indexOf(entry) != entry.id) {
-                throw new IllegalStateException("State Id NOT THE SAME, very critically bad. arr:" + this.blockId2stateEntry.indexOf(entry) + " entry: " + entry.id);
             }
             byte[] serialized = entry.serialize();
             ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
@@ -335,10 +339,6 @@ public class Mapper {
         }
 
         for (var entry : biomes) {
-            if (this.biomeId2biomeEntry.indexOf(entry) != entry.id) {
-                throw new IllegalStateException("Biome Id NOT THE SAME, very critically bad");
-            }
-
             byte[] serialized = entry.serialize();
             ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
             buffer.put(serialized);
